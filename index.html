@@ -6,8 +6,7 @@
 <title>Company search | FileSure</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light;--bg:#f5f7f8;--panel:#fff;--ink:#132238;--soft:#56657a;--line:#d8dfe6;--accent:#0b6e69;--mark:#d5efec;--ok:#17703f;--warn:#8a5a00;--bad:#a52f2a}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1622;--panel:#152032;--ink:#e8eef5;--soft:#9fb0c3;--line:#2a3a50;--accent:#4cc3b9;--mark:#14484a;--ok:#62d493;--warn:#e6b450;--bad:#ff8a80}}
+:root{color-scheme:light;--bg:#f4f4f5;--panel:#fff;--ink:#202124;--soft:#5f6368;--line:#d6d7da;--accent:#3c4043;--mark:#e2e3e5;--ok:#17703f;--warn:#8a5a00;--bad:#a52f2a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
 main,header{max-width:860px;margin:auto;padding:0 16px}
@@ -38,6 +37,7 @@ dt{color:var(--soft);font-size:.8rem}dd{margin:0;font-variant-numeric:tabular-nu
 #empty:empty{display:none}
 #empty button{margin:10px 8px 0 0}
 #more{display:block;margin:16px auto}
+#more[hidden]{display:none}
 footer{text-align:center;font-size:.85rem;padding:24px 16px}
 @media(max-width:560px){dl{grid-template-columns:1fr 1fr}header{padding-top:24px}}
 </style>
