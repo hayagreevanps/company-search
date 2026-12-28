@@ -1,84 +1,78 @@
 # Company search
 
-Find a company even when you don't type its registered name exactly.
-A search page over 600 made-up companies, built as a take-home project for FileSure.
+Find a company even when you don't type its registered name exactly. A take-home project for FileSure, using a list of 600 made-up companies.
 
 **Live page:** https://hayagreevanps.github.io/company-search/
 
 ## Features
 - Search by current name, old name, or full or partial company number
-- Handles small spelling mistakes, missing or extra spaces, and "Pvt Ltd" style endings
+- Allows small spelling mistakes and missing or extra spaces
+- Ignores words such as “Private Limited”, “Pvt Ltd” and “LLP”
 - Filters by state and status
-- Tells similar companies apart: state, incorporation date, paid-up capital, status and number
-- Warns when several companies share the exact same name
+- Tells similar companies apart: number, state, incorporation date, paid-up capital, status and old name
+- Warns when several companies have the same name
 - Suggests what to try when nothing matches
-- Copy button for company numbers, and shareable search links
+- Keeps the search and filters in the link, so it can be shared
 - White and grey layout for laptop and phone
+
+## Run it on your computer
+You need Python 3 for the local server and Node.js for the tests.
+
+```bash
+git clone https://github.com/hayagreevanps/company-search.git
+cd company-search
+python3 -m http.server      # open http://localhost:8000
+node test.js                # run the search checks
+```
+
+Opening `index.html` directly does not work, because the browser blocks loading the CSV file.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  A[companies.csv] --> B[parseCSV]
-  C[Search box and filters] --> D[search]
+  A[companies.csv] --> B[Parse in the browser]
+  C[Search text and filters] --> D[Clean and compare]
   B --> D
-  D --> E{Any match?}
-  E -- Yes --> F[Ranked results]
-  E -- No --> G[Help and suggestions]
+  D --> E[Score and rank]
+  E --> F[Results or help message]
 ```
 
 | File | Purpose |
 |---|---|
-| `index.html` | Page layout, styles, filters and results |
-| `search.js` | CSV reading, matching and ranking |
-| `companies.csv` | The company list |
-| `test.js` | Automated search checks |
+| `index.html` | Page, styles and screen behaviour |
+| `search.js` | CSV reading, spelling tolerance and ranking |
+| `companies.csv` | Company list |
+| `test.js` | Search checks |
 
-## Matching rules
-- Capitals, punctuation and words such as "Private", "Limited", "LLP", "and" and "the" are ignored.
-- Typos allowed per word: none under 4 letters, 1 for 4–7 letters, 2 for 8 or more.
-- A half-typed word matches the start of a name word.
-- Old-name matches rank slightly below current-name matches.
-- For equal scores, Active companies come first, then A to Z.
-- Input with 4 or more digits is treated as a company number.
+## Search rules
+1. Text with 4 or more digits is treated as a company number. An exact number ranks first, then partial matches.
+2. Otherwise, each word typed must match a word in the current or old name, unless the joined text matches (for example “blue peak” and “Bluepeak”).
+3. Typos allowed: none for words under 4 letters, 1 for 4–7 letters, 2 for longer words.
+4. Old-name matches are weighted slightly below current-name matches.
+5. When scores are equal, Active companies come first, then A to Z.
 
 ## Decisions
-- **Runs in the browser:** 600 rows are small enough, so there is no server or build step.
-- **No search library:** the matching rules stay short and can be explained and tested.
-- **12 results per page:** easy to scan, with Previous and Next buttons.
+- **No server or framework:** 600 records can be searched in the browser, and free static hosting is enough.
+- **Search logic kept separate:** `search.js` can be tested without opening the page.
+- **25 results at a time:** keeps the page quick to draw.
 
-At real registry size, search would move to a server with a search index.
+At the scale of a real registry, search should move to a server with a search index.
 
-## Run it on your computer
-```
-python3 -m http.server
-```
-Then open http://localhost:8000. Opening `index.html` directly will not load the list.
+## Testing
+`node test.js` checks misspellings, old names, company numbers and no-match cases. Browser checks were also run at 1280 px and 360 px widths, with no script errors.
 
-## Test it
-```
-node test.js
-```
-These checks cover search results, not what appears on screen. The page was also checked in a headless Chromium browser at 1280 px and 360 px widths.
-
-## Speed
-Median time to search and redraw, from a simulated test (page download not included):
-
-| Search | Test computer | 6× slowed processor |
+| Search speed (median) | Test computer | 6× slowed processor |
 |---|---|---|
-| Normal | about 10 ms | 50–75 ms |
+| Normal searches | about 10 ms | 50–75 ms |
 | Very long nonsense | 23–35 ms | 170–250 ms |
 
-## Problem found and fixed
-An earlier "Show more companies" button appeared when there was only one result. A CSS `display:block` rule overrode the button's `hidden` attribute. Adding `#more[hidden]{display:none}` fixed it.
+These are simulations and exclude page download time.
 
 ## Known limits
-- Symbols, emoji or non-English text show unhelpful advice about "Private Limited".
-- If one word of a search matches nothing (`chandika banana`), no suggestion is offered.
-- Sound-alike spellings beyond the typo allowance are missed.
-- Very long searches can lag slightly on slow phones.
+- Symbols, emoji or non-English text show unhelpful advice about “Private Limited”.
+- A partly wrong search such as “chandika banana” does not suggest “Chandika”.
+- Spellings further off than the typo allowance are not found.
 
-## AI use
-Built with Claude. The chats are in the `ai-chats` folder.
-
-*All company data here is made up.*
+## Use of AI
+The page was built with Claude. One bug in its first version, a “Show more companies” button that stayed visible with a single result, was found on the live page and fixed. The colours were then changed to white and grey. Chats are to be saved in the `ai-chats` folder.
