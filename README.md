@@ -45,7 +45,7 @@ flowchart LR
 ## Decisions
 - **Runs in the browser:** 600 rows are small enough, so there is no server or build step.
 - **No search library:** the matching rules stay short and can be explained and tested.
-- **25 results at a time:** keeps the page light.
+- **12 results per page:** easy to scan, with Previous and Next buttons.
 
 At real registry size, search would move to a server with a search index.
 
@@ -70,7 +70,7 @@ Median time to search and redraw, from a simulated test (page download not inclu
 | Very long nonsense | 23–35 ms | 170–250 ms |
 
 ## Problem found and fixed
-The "Show more companies" button appeared when there was only one result. A CSS `display:block` rule overrode the button's `hidden` attribute. Adding `#more[hidden]{display:none}` fixed it.
+An earlier "Show more companies" button appeared when there was only one result. A CSS `display:block` rule overrode the button's `hidden` attribute. Adding `#more[hidden]{display:none}` fixed it.
 
 ## Known limits
 - Symbols, emoji or non-English text show unhelpful advice about "Private Limited".
