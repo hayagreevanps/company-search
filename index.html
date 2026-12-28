@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company search | FileSure</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f5f7f8;--panel:#fff;--ink:#132238;--soft:#56657a;--line:#d8dfe6;--accent:#0b6e69;--mark:#d5efec;--ok:#17703f;--warn:#8a5a00;--bad:#a52f2a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1622;--panel:#152032;--ink:#e8eef5;--soft:#9fb0c3;--line:#2a3a50;--accent:#4cc3b9;--mark:#14484a;--ok:#62d493;--warn:#e6b450;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+main,header{max-width:860px;margin:auto;padding:0 16px}
+header{padding-top:40px}
+h1{font-size:clamp(1.6rem,5vw,2.3rem);line-height:1.2;margin:0 0 6px}
+p{margin:0}.soft{color:var(--soft)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0 14px}
+.controls input{grid-column:1/-1;font-size:1.1rem;padding:14px}
+input,select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px;min-width:0}
+button{cursor:pointer;color:var(--accent);font-weight:500}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#summary{margin:0 0 8px;overflow-wrap:anywhere}
+ul{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+ul:empty{display:none}
+li{padding:16px;border-top:1px solid var(--line)}li:first-child{border:0}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}
+h2{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.status{white-space:nowrap;font-weight:600;font-size:.85rem;color:var(--warn)}
+.status.Active{color:var(--ok)}.status.Strike{color:var(--bad)}
+.old{font-size:.9rem;color:var(--soft)}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+dl{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px 16px;margin:10px 0 0;font-size:.9rem}
+dt{color:var(--soft);font-size:.8rem}dd{margin:0;font-variant-numeric:tabular-nums}
+.num{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:.9rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.num button{font-size:.8rem;padding:4px 10px}
+.twin{font-size:.85rem;color:var(--warn);margin-top:6px}
+#empty{background:var(--panel);border:1px dashed var(--line);border-radius:8px;padding:20px}
+#empty:empty{display:none}
+#empty button{margin:10px 8px 0 0}
+#more{display:block;margin:16px auto}
+footer{text-align:center;font-size:.85rem;padding:24px 16px}
+@media(max-width:560px){dl{grid-template-columns:1fr 1fr}header{padding-top:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Find a company</h1>
+  <p class="soft">Search by name, old name or company number. Small spelling mistakes are fine.</p>
+</header>
+<main>
+  <div class="controls" role="search">
+    <input id="q" type="search" maxlength="100" autocomplete="off" aria-label="Company name or number" placeholder="Company name or number">
+    <select id="state" aria-label="State"><option value="">All states</option></select>
+    <select id="status" aria-label="Status"><option value="">All statuses</option></select>
+  </div>
+  <p id="summary" class="soft" aria-live="polite">Loading companies…</p>
+  <div id="empty"></div>
+  <ul id="results"></ul>
+  <button id="more" hidden>Show more companies</button>
+</main>
+<footer class="soft">Demonstration data: all companies listed here are made up.</footer>
+<script src="search.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let data=[], found=[], shown=25, nameCount={};
+
+const date=s=>new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function money(v){
+  const n=Number(v);
+  return n>=1e7 ? '₹'+(n/1e7).toFixed(2).replace(/\.?0+$/,'')+' crore' : '₹'+(n/1e5).toFixed(2).replace(/\.?0+$/,'')+' lakh';
+}
+// Highlight only exact word starts, so a highlight never overstates a match
+function mark(text){
+  const q=words($('q').value);
+  return text.split(/([A-Za-z0-9]+)/).map(part=>{
+    const hit=q.find(w=>part.toLowerCase().startsWith(w));
+    return hit ? '<mark>'+esc(part.slice(0,hit.length))+'</mark>'+esc(part.slice(hit.length)) : esc(part);
+  }).join('');
+}
+function row({c,by}){
+  const twins=nameCount[c.name]-1;
+  return `<li>
+    <div class="top"><h2>${mark(c.name)}</h2><span class="status ${c.status.split(' ')[0]}">${esc(c.status)}</span></div>
+    ${c.old_name?`<p class="old">${by==='old'?'Matched old name':'Formerly'}: ${mark(c.old_name)}</p>`:''}
+    <dl>
+      <div><dt>State</dt><dd>${esc(c.state)}</dd></div>
+      <div><dt>Incorporated</dt><dd>${date(c.incorporated)}</dd></div>
+      <div><dt>Paid-up capital</dt><dd>${money(c.paid_up_capital_inr)}</dd></div>
+    </dl>
+    <p class="num">${esc(c.company_number)} <button data-copy="${esc(c.company_number)}">Copy number</button></p>
+    ${twins?`<p class="twin">${twins} other ${twins>1?'companies have':'company has'} this exact name. Check the number and date.</p>`:''}
+  </li>`;
+}
+function draw(){
+  $('results').innerHTML=found.slice(0,shown).map(row).join('');
+  $('more').hidden=found.length<=shown;
+}
+function update(){
+  const q=$('q').value.trim(), state=$('state').value, status=$('status').value;
+  found=search(data,q,{state,status}); shown=25; draw();
+  const p=new URLSearchParams(Object.entries({q,state,status}).filter(e=>e[1]));
+  history.replaceState(null,'',p.size?'?'+p:location.pathname);
+  const n=found.length, label=n===1?'company':'companies';
+  $('summary').textContent=!q?`${n} ${label}, A to Z. Start typing to search.`
+    :n?`${n} ${label} found, closest match first.`:'';
+  $('empty').innerHTML=n?'':emptyHelp(q,state,status);
+}
+function emptyHelp(q,state,status){
+  const short=q.length>40?q.slice(0,40)+'…':q;
+  let html=`<h2>No company matches ${q?'“'+esc(short)+'”':'these filters'}</h2>`;
+  const all=(state||status)?search(data,q,{}).length:0;
+  if(all) return html+`<p>${all} ${all===1?'match is':'matches are'} hidden by your filters.</p><button data-clear>Remove filters</button>`;
+  if(looksLikeNumber(q)) html+='<p>Check the number, or type part of it (at least 4 digits). You can also search by name.</p>';
+  else if(q && !words(q).length) html+='<p>Add the distinctive part of the name. Words like “Private Limited” appear in most names.</p>';
+  else {
+    const near=[...new Set(search(data,q,{loose:true}).slice(0,12).map(r=>r.c.name))].slice(0,3);
+    if(near.length) html+='<p>Did you mean:</p>'+near.map(x=>`<button data-try="${esc(x)}">${esc(x)}</button>`).join('');
+    else html+='<p>Try one or two words from the name, the old name, or the company number.</p>';
+  }
+  return html+'<div><button data-try="">Clear search</button></div>';
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='more'){shown+=25;draw();}
+  else if('copy' in b.dataset){
+    Promise.resolve().then(()=>navigator.clipboard.writeText(b.dataset.copy))
+      .then(()=>b.textContent='Copied',()=>b.textContent='Copy failed, select the number');
+  }
+  else if('clear' in b.dataset){$('state').value=$('status').value='';update();}
+  else if('try' in b.dataset){$('q').value=b.dataset.try;$('state').value=$('status').value='';update();$('q').focus();}
+});
+['q','state','status'].forEach(id=>$(id).addEventListener('input',update));
+
+fetch('companies.csv').then(r=>{if(!r.ok) throw Error(r.status);return r.text();}).then(text=>{
+  data=parseCSV(text);
+  data.forEach(c=>nameCount[c.name]=(nameCount[c.name]||0)+1);
+  for(const key of ['state','status'])
+    [...new Set(data.map(c=>c[key]))].sort().forEach(v=>$(key).add(new Option(v)));
+  const p=new URLSearchParams(location.search);
+  ['q','state','status'].forEach(k=>$(k).value=p.get(k)||'');
+  update();
+}).catch(()=>{
+  $('summary').textContent='The company list could not be loaded. Refresh the page to try again.';
+});
+</script>
+</body>
+</html>
